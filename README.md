@@ -1,72 +1,71 @@
 # DropConvert
 
-**Перетащил — сконвертировал.** Быстрый пакетный конвертер видео, аудио и
-изображений для Windows с минималистичным интерфейсом в стиле AirMirror.
+**Drop it — get it converted.** A fast batch converter for video, audio and
+images on Windows, with a minimal AirMirror-style interface.
 
 *DropConvert is a local, drag-and-drop batch media converter for Windows.
 Everything runs on your machine — nothing is uploaded anywhere.*
 
-![Главное окно DropConvert](docs/dropconvert-dark.png)
+![DropConvert main window](docs/dropconvert-dark.png)
 
-- Полностью локально: ffmpeg работает на вашем компьютере, файлы никуда
-  не отправляются.
-- Drag & drop, пакетная обработка, отдельный формат для каждого файла.
-- Светлая и тёмная тема, русский и английский язык, журнал по желанию.
-- Без перезаписи: при совпадении имён добавляется `(1)`.
-- Качество всегда высокое — отдельной настройки нет.
+- Fully local: ffmpeg runs on your computer, files never leave it.
+- Drag & drop, batch processing, a separate target format per file.
+- Light and dark themes, English and Russian UI, optional activity log.
+- Never overwrites: duplicate names get a `(1)` suffix.
+- Quality is always high — there is no quality switch to worry about.
 
-## Быстрый старт
+## Quick start
 
-1. Скачайте репозиторий: **Code → Download ZIP** или
+1. Download the repository: **Code → Download ZIP** or
    `git clone https://github.com/Mandari0/DropConvert.git`.
-2. Запустите **`start.bat`**. При первом запуске он скачает ffmpeg, Pillow и
-   tkinterdnd2 в папку `vendor` — интернет нужен только один раз.
-3. Перетащите файлы в большое окно или нажмите на него и выберите файлы.
-4. Для каждого файла выберите целевой формат и нажмите **«Конвертировать»**.
+2. Run **`start.bat`**. On first launch it downloads ffmpeg, Pillow and
+   tkinterdnd2 into `vendor/` — internet is needed only once.
+3. Drop files onto the big drop area, or click it and pick files.
+4. Choose a target format for each file and press **Convert**.
 
-Готовые файлы появляются рядом с исходными (или в выбранной папке). Двойной
-клик по готовой строке показывает файл в проводнике, по строке с ошибкой —
-открывает подробности.
+Finished files appear next to the originals (or in the chosen folder).
+Double-click a finished row to reveal the file in Explorer; double-click a
+failed row to see the details.
 
-## Возможности
+## Features
 
-- Пакетная обработка: добавьте сразу много файлов или целую папку.
-- У каждого файла свой целевой формат; папка назначения — одна на всю партию.
-- 2 файла конвертируются параллельно.
-- Прогресс и скорость по каждому файлу, общий счётчик, отмена.
-- Безопасные имена: программа не затрёт исходник; при совпадении имён
-  создаст `имя (1).mp4`.
-- Drag & drop, округлые карточки, плавные анимации.
-- Светлая или тёмная тема — автоматически, как в Windows, или вручную.
-- Язык интерфейса: русский и английский.
-- Журнал действий — по желанию, включается в настройках.
+- Batch processing: add many files or a whole folder at once.
+- A separate target format per file; one destination folder per batch.
+- Two files convert in parallel.
+- Per-file progress and speed, an overall counter, and cancel.
+- Safe names: the source is never overwritten; a name clash produces
+  `name (1).mp4`.
+- Drag & drop, rounded cards, smooth hover animations.
+- Light or dark theme — follow Windows automatically or pick one.
+- English and Russian interface.
+- Optional activity log, enabled in Settings.
 
-## Настройки
+## Settings
 
-Кнопка **«Настройки»** в правом верхнем углу:
+The **Settings** button in the top-right corner:
 
-![Окно настроек](docs/dropconvert-settings.png)
+![Settings window](docs/dropconvert-settings.png)
 
-- **Язык** — системный, русский или английский. Переключается сразу.
-- **Тема** — системная, светлая или тёмная.
-- **Показывать журнал** — история добавления и конвертации под списком файлов.
-- **Открывать папку после конвертации** — проводник с результатами партии.
+- **Language** — System, English or Russian. Applied immediately.
+- **Theme** — System, Light or Dark.
+- **Show log** — history of added and converted files below the file list.
+- **Open folder after conversion** — open Explorer with the batch results.
 
-Настройки сохраняются в `%APPDATA%\DropConvert\settings.json` и применяются
-при следующем запуске. Кнопка «Сбросить» возвращает значения по умолчанию.
+Settings are stored in `%APPDATA%\DropConvert\settings.json` and restored on
+the next launch. **Reset** restores the defaults.
 
-## Что поддерживается
+## Supported formats
 
-| Категория | Форматы |
+| Category | Formats |
 |---|---|
-| Видео | MP4, MKV, MOV, WEBM, AVI, GIF |
-| Аудио | MP3, M4A, WAV, OGG, FLAC, OPUS, AAC |
-| Изображения | PNG, JPG, WEBP, BMP, TIFF, ICO |
+| Video | MP4, MKV, MOV, WEBM, AVI, GIF |
+| Audio | MP3, M4A, WAV, OGG, FLAC, OPUS, AAC |
+| Images | PNG, JPG, WEBP, BMP, TIFF, ICO |
 
-Видео можно перевести в аудио: например, MP4 → MP3. Для изображений
-показываются только форматы изображений, для аудио — только аудио.
+Video can be converted to audio, for example MP4 → MP3. Images only offer
+image formats, audio only offers audio formats.
 
-## Командная строка (по желанию)
+## Command line (optional)
 
 ```bat
 python converter.py -f mp3 "video.mp4"
@@ -74,39 +73,39 @@ python converter.py -f webp -o "D:\Converted" *.png
 python converter.py --check
 ```
 
-Параметры: `-f/--format` — целевой формат, `-o/--output` — папка назначения,
-`--overwrite` — перезаписывать существующие файлы, `-q/--quality` — качество
-для CLI (`high` по умолчанию; в интерфейсе всегда высокое).
+Options: `-f/--format` target format, `-o/--output` destination folder,
+`--overwrite` replace existing files, `-q/--quality` CLI quality (`high` by
+default; the GUI always uses high).
 
-## Требования
+## Requirements
 
 - Windows 10/11.
 - Python 3.10+.
-- ffmpeg, Pillow и tkinterdnd2 — `start.bat` или `setup.bat` ставят их
-  в локальную папку `vendor`.
+- ffmpeg, Pillow and tkinterdnd2 — `start.bat` or `setup.bat` installs them
+  into the local `vendor/` folder.
 
-## Структура
+## Project layout
 
 ```
-converter.py        — окно приложения и CLI
-settings_window.py  — модальное окно настроек
-app_settings.py     — чтение и запись settings.json
-i18n.py             — строки интерфейса (русский / английский)
-ui_kit.py           — тема и виджеты в стиле AirMirror
-widgets.py          — зона drag & drop, карточка файла, журнал, выбор папки
-ffmpeg_core.py      — поиск ffmpeg, анализ файлов, сборка команд, конвертация
-converter.ico       — иконка приложения
-start.bat           — запуск в один клик
-setup.bat           — установка локальных зависимостей
-vendor\             — ffmpeg, Pillow и tkinterdnd2 (создаётся автоматически)
+converter.py        — application window and CLI
+settings_window.py  — settings dialog
+app_settings.py     — settings.json reading and writing
+i18n.py             — UI strings (English / Russian)
+ui_kit.py           — theme and AirMirror-style widgets
+widgets.py          — drop zone, file card, log, folder picker
+ffmpeg_core.py      — ffmpeg discovery, probing, command building, conversion
+converter.ico       — application icon
+start.bat           — one-click launcher
+setup.bat           — local dependency installer
+vendor\             — ffmpeg, Pillow and tkinterdnd2 (created automatically)
 ```
 
-## Если что-то не работает
+## Troubleshooting
 
-- Запустите `setup.bat` — он заново скачает ffmpeg и зависимости в `vendor`.
-- Проверка окружения: `python converter.py --check`.
-- При ошибке конвертации двойной клик по строке покажет сообщение ffmpeg.
+- Run `setup.bat` to re-download ffmpeg and the dependencies into `vendor/`.
+- Check the environment with `python converter.py --check`.
+- If a conversion fails, double-click the row to see the ffmpeg message.
 
-## Лицензия
+## License
 
 [MIT](LICENSE)
