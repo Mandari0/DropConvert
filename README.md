@@ -14,14 +14,25 @@ Everything runs on your machine — nothing is uploaded anywhere.*
 - Never overwrites: duplicate names get a `(1)` suffix.
 - Quality is always high — there is no quality switch to worry about.
 
+## Download
+
+Grab the latest installer from
+[**Releases**](https://github.com/Mandari0/DropConvert/releases/latest):
+
+- **`DropConvert-Setup-1.0.0.exe`** — per-user install, no admin rights and no
+  Python required. Adds a Start Menu shortcut (desktop shortcut optional).
+- **`DropConvert-1.0.0-portable.zip`** — unpack anywhere and run
+  `DropConvert.exe`.
+
+Both builds bundle ffmpeg, so they work offline.
+
 ## Quick start
 
-1. Download the repository: **Code → Download ZIP** or
-   `git clone https://github.com/Mandari0/DropConvert.git`.
-2. Run **`start.bat`**. On first launch it downloads ffmpeg, Pillow and
-   tkinterdnd2 into `vendor/` — internet is needed only once.
-3. Drop files onto the big drop area, or click it and pick files.
-4. Choose a target format for each file and press **Convert**.
+1. Install DropConvert with the setup above — no Python needed. To run from
+   source instead, clone the repository and start **`start.bat`**; the first
+   launch downloads ffmpeg, Pillow and tkinterdnd2 into `vendor/`.
+2. Drop files onto the big drop area, or click it and pick files.
+3. Choose a target format for each file and press **Convert**.
 
 Finished files appear next to the originals (or in the chosen folder).
 Double-click a finished row to reveal the file in Explorer; double-click a
@@ -80,9 +91,23 @@ default; the GUI always uses high).
 ## Requirements
 
 - Windows 10/11.
-- Python 3.10+.
+- Python 3.10+ (only when running from source or building).
 - ffmpeg, Pillow and tkinterdnd2 — `start.bat` or `setup.bat` installs them
   into the local `vendor/` folder.
+
+## Building
+
+The release build bundles Python, ffmpeg and all dependencies, so end users
+need nothing installed.
+
+```bat
+python -m pip install pyinstaller
+build.bat
+```
+
+`build.bat` produces a windowed `dist\DropConvert\DropConvert.exe` and, when
+[Inno Setup 6](https://jrsoftware.org/isinfo.php) is available, the installer
+`release\DropConvert-Setup-1.0.0.exe`.
 
 ## Project layout
 
@@ -97,6 +122,10 @@ ffmpeg_core.py      — ffmpeg discovery, probing, command building, conversion
 converter.ico       — application icon
 start.bat           — one-click launcher
 setup.bat           — local dependency installer
+DropConvert.spec    — PyInstaller build definition
+installer.iss       — Inno Setup installer script
+build.bat           — builds the portable app and installer
+version_info.txt    — Windows version resource
 vendor\             — ffmpeg, Pillow and tkinterdnd2 (created automatically)
 ```
 

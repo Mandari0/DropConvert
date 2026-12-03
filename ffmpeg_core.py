@@ -16,7 +16,9 @@ import threading
 from collections import deque
 from pathlib import Path
 
-BASE_DIR = Path(__file__).resolve().parent
+BASE_DIR = (Path(getattr(sys, "_MEIPASS", Path(sys.executable).parent))
+            if getattr(sys, "frozen", False)
+            else Path(__file__).resolve().parent)
 
 # ---------------------------------------------------------------------------
 #  Форматы
@@ -140,6 +142,11 @@ def find_ffmpeg() -> str | None:
         BASE_DIR / "bin" / "ffmpeg",
     ):
         if candidate.exists():
+            return str(candidate)
+
+    bin_dir = BASE_DIR / "bin"
+    if bin_dir.is_dir():
+        for candidate in sorted(bin_dir.glob("ffmpeg*.exe")):
             return str(candidate)
 
     return shutil.which("ffmpeg")

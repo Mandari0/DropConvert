@@ -11,6 +11,12 @@ venv/
 settings.json
 *.log
 
+# Build output
+build/
+dist/
+release/
+*.pkg
+
 # OS
 Thumbs.db
 desktop.ini

@@ -24,7 +24,10 @@ import tkinter as tk
 from tkinter import filedialog, messagebox
 
 # Локальные зависимости (Pillow, ffmpeg, drag & drop) — до их импорта.
-_BASE_DIR = Path(__file__).resolve().parent
+if getattr(sys, "frozen", False):
+    _BASE_DIR = Path(getattr(sys, "_MEIPASS", Path(sys.executable).parent))
+else:
+    _BASE_DIR = Path(__file__).resolve().parent
 _VENDOR_DIR = _BASE_DIR / "vendor"
 if _VENDOR_DIR.is_dir() and str(_VENDOR_DIR) not in sys.path:
     sys.path.insert(0, str(_VENDOR_DIR))
