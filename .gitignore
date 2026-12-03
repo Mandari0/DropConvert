@@ -1,0 +1,17 @@
+# Local dependencies (installed by start.bat / setup.bat)
+vendor/
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Local settings and logs
+settings.json
+*.log
+
+# OS
+Thumbs.db
+desktop.ini
+.DS_Store

@@ -1,0 +1,251 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""Строки интерфейса и переключение языка (русский / английский)."""
+
+from __future__ import annotations
+
+import ctypes
+import locale
+
+LANGUAGES = ("ru", "en")
+_CURRENT = "ru"
+
+
+STRINGS = {
+    "ru": {
+        "app_title": "DropConvert",
+        "settings": "Настройки",
+        "add": "Добавить",
+        "clear": "Очистить",
+        "convert": "Конвертировать",
+        "cancel": "Отмена",
+        "cancel_ellipsis": "Отмена…",
+        "all_ready": "Все файлы уже готовы",
+        "progress_counter": "{done} из {total}",
+        "status_done": "Готово: {n}",
+        "status_errors": "ошибок: {n}",
+        "status_cancelled": "отменено: {n}",
+        "cancelled_only": "Отменено",
+        "errors_title": "Есть ошибки",
+        "errors_text": "Не удалось конвертировать файлов: {n}.\n"
+                       "Двойной клик по строке покажет подробности.",
+        "ffmpeg_missing_title": "ffmpeg не найден",
+        "ffmpeg_missing_text": "Не удалось найти ffmpeg.\n\n"
+                               "Запустите setup.bat или положите ffmpeg.exe в папку bin.",
+        "choose_files_title": "Выберите файлы",
+        "filter_media": "Видео, аудио и изображения",
+        "filter_all": "Все файлы",
+        "choose_dir_title": "Куда сохранять файлы",
+        "conversion_error_title": "Ошибка конвертации",
+        "unknown_error": "Неизвестная ошибка",
+        "close_running_title": "Идёт конвертация",
+        "close_running_text": "Остановить конвертацию и закрыть программу?",
+        "drop_title": "Перетащите файлы сюда",
+        "drop_release": "Отпустите файлы",
+        "drop_hint": "или нажмите, чтобы выбрать",
+        "folder_default": "Рядом с исходными файлами",
+        "kind_video": "видео",
+        "kind_audio": "аудио",
+        "kind_image": "изображение",
+        "row_meta": "{kind} · {size}",
+        "row_done": "Готово · {size}",
+        "row_converting": "Конвертация · {pct}%",
+        "row_converting_speed": "{pct}% · {speed}",
+        "row_cancelled": "Отменено",
+        "row_error": "Ошибка",
+        "settings_title": "Настройки",
+        "section_interface": "Интерфейс",
+        "language": "Язык",
+        "language_hint": "Язык интерфейса",
+        "lang_system": "Системный",
+        "lang_ru": "Русский",
+        "lang_en": "English",
+        "theme": "Тема",
+        "theme_hint": "Оформление окна",
+        "theme_system": "Системная",
+        "theme_light": "Светлая",
+        "theme_dark": "Тёмная",
+        "section_log": "Журнал",
+        "show_log": "Показывать журнал",
+        "show_log_hint": "История действий под списком файлов",
+        "section_behavior": "Поведение",
+        "open_folder": "Открывать папку после конвертации",
+        "open_folder_hint": "Показать папку с результатами по завершении партии",
+        "reset": "Сбросить",
+        "save": "Сохранить",
+        "log_title": "Журнал",
+        "clear_log": "Очистить",
+        "log_empty": "Пока пусто",
+        "log_added": "Добавлено: {name}",
+        "log_started": "Конвертация: {name}",
+        "log_done": "Готово: {name} → {out} · {size}",
+        "log_error": "Ошибка: {name} — {message}",
+        "log_cancelled": "Отменено: {name}",
+        "log_batch_start": "Начало: {count}",
+        "log_batch_done": "Партия завершена: готово {done} · ошибок {errors} · "
+                          "отменено {cancelled}",
+    },
+    "en": {
+        "app_title": "DropConvert",
+        "settings": "Settings",
+        "add": "Add",
+        "clear": "Clear",
+        "convert": "Convert",
+        "cancel": "Cancel",
+        "cancel_ellipsis": "Cancelling…",
+        "all_ready": "All files are already converted",
+        "progress_counter": "{done} of {total}",
+        "status_done": "Done: {n}",
+        "status_errors": "errors: {n}",
+        "status_cancelled": "cancelled: {n}",
+        "cancelled_only": "Cancelled",
+        "errors_title": "Some files failed",
+        "errors_text": "{n} file(s) could not be converted.\n"
+                       "Double-click a row for details.",
+        "ffmpeg_missing_title": "ffmpeg not found",
+        "ffmpeg_missing_text": "Could not find ffmpeg.\n\n"
+                               "Run setup.bat or put ffmpeg.exe into the bin folder.",
+        "choose_files_title": "Choose files",
+        "filter_media": "Video, audio and images",
+        "filter_all": "All files",
+        "choose_dir_title": "Choose output folder",
+        "conversion_error_title": "Conversion error",
+        "unknown_error": "Unknown error",
+        "close_running_title": "Conversion in progress",
+        "close_running_text": "Stop the conversion and quit?",
+        "drop_title": "Drop files here",
+        "drop_release": "Release to add",
+        "drop_hint": "or click to choose",
+        "folder_default": "Next to the source files",
+        "kind_video": "video",
+        "kind_audio": "audio",
+        "kind_image": "image",
+        "row_meta": "{kind} · {size}",
+        "row_done": "Done · {size}",
+        "row_converting": "Converting · {pct}%",
+        "row_converting_speed": "{pct}% · {speed}",
+        "row_cancelled": "Cancelled",
+        "row_error": "Error",
+        "settings_title": "Settings",
+        "section_interface": "Interface",
+        "language": "Language",
+        "language_hint": "Interface language",
+        "lang_system": "System",
+        "lang_ru": "Русский",
+        "lang_en": "English",
+        "theme": "Theme",
+        "theme_hint": "Window appearance",
+        "theme_system": "System",
+        "theme_light": "Light",
+        "theme_dark": "Dark",
+        "section_log": "Log",
+        "show_log": "Show log",
+        "show_log_hint": "Activity history below the file list",
+        "section_behavior": "Behavior",
+        "open_folder": "Open folder when finished",
+        "open_folder_hint": "Show the output folder when the batch is finished",
+        "reset": "Reset",
+        "save": "Save",
+        "log_title": "Log",
+        "clear_log": "Clear",
+        "log_empty": "Nothing here yet",
+        "log_added": "Added: {name}",
+        "log_started": "Converting: {name}",
+        "log_done": "Done: {name} → {out} · {size}",
+        "log_error": "Error: {name} — {message}",
+        "log_cancelled": "Cancelled: {name}",
+        "log_batch_start": "Started: {count}",
+        "log_batch_done": "Batch finished: {done} done · {errors} failed · "
+                          "{cancelled} cancelled",
+    },
+}
+
+
+def set_language(language: str):
+    global _CURRENT
+    _CURRENT = language if language in LANGUAGES else "ru"
+
+
+def get_language() -> str:
+    return _CURRENT
+
+
+def t(key: str, **kwargs) -> str:
+    table = STRINGS.get(_CURRENT, STRINGS["ru"])
+    text = table.get(key)
+    if text is None:
+        text = STRINGS["ru"].get(key, key)
+    if kwargs:
+        try:
+            return text.format(**kwargs)
+        except Exception:
+            return text
+    return text
+
+
+def human_size_l(num) -> str:
+    """Размер файла с единицами текущего языка."""
+    from ffmpeg_core import human_size
+    text = human_size(num)
+    if _CURRENT == "en":
+        for ru, en in (("ТБ", "TB"), ("ГБ", "GB"), ("МБ", "MB"), ("КБ", "KB")):
+            text = text.replace(ru, en)
+        text = text.replace(" Б", " B").replace(",", ".")
+    return text
+
+
+def files_count(count: int) -> str:
+    if _CURRENT == "en":
+        return f"{count} file" if count == 1 else f"{count} files"
+    if count % 10 == 1 and count % 100 != 11:
+        word = "файл"
+    elif 2 <= count % 10 <= 4 and not 12 <= count % 100 <= 14:
+        word = "файла"
+    else:
+        word = "файлов"
+    return f"{count} {word}"
+
+
+def system_language() -> str:
+    """Язык системы: русский, иначе английский."""
+    try:
+        langid = ctypes.windll.kernel32.GetUserDefaultUILanguage()
+        if (langid & 0x3FF) == 0x19:  # LANG_RUSSIAN
+            return "ru"
+        return "en"
+    except Exception:
+        try:
+            code = locale.getlocale()[0] or ""
+        except Exception:
+            code = ""
+        return "ru" if code.lower().startswith("ru") else "en"
+
+
+def resolve_language(setting: str) -> str:
+    if setting in LANGUAGES:
+        return setting
+    return system_language()
+
+
+_ERROR_MAP = (
+    ("в файле нет видеодорожки", "no video stream in this file"),
+    ("в файле нет аудиодорожки", "no audio stream in this file"),
+    ("не удалось прочитать файл:", "could not read file:"),
+    ("не удалось создать папку:", "could not create folder:"),
+    ("не удалось запустить ffmpeg:", "could not start ffmpeg:"),
+    ("ffmpeg завершился без ошибки, но файл не создан",
+     "ffmpeg finished without errors but produced no file"),
+    ("ffmpeg завершился с ошибкой", "ffmpeg failed"),
+    ("неизвестный формат:", "unknown format:"),
+    ("отменено", "cancelled"),
+)
+
+
+def localize_error(message: str) -> str:
+    """Переводит типовые сообщения ядра на английский."""
+    if _CURRENT != "en" or not message:
+        return message
+    for russian, english in _ERROR_MAP:
+        if message.startswith(russian):
+            return english + message[len(russian):]
+    return message
