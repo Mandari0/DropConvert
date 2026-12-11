@@ -42,6 +42,7 @@ from i18n import (  # noqa: E402
     files_count, get_language, human_size_l, localize_error, resolve_language,
     set_language, t,
 )
+from editor_window import EditorWindow  # noqa: E402
 from settings_window import SettingsWindow  # noqa: E402
 from ui_kit import (  # noqa: E402
     HAS_PIL, Animator, RoundButton, ScrollArea, apply_titlebar_theme,
@@ -78,6 +79,7 @@ class ConverterApp:
         self.batch_ids: set[int] = set()
         self.log_entries: list[tuple[str, str, str, dict]] = []
         self.settings_window: SettingsWindow | None = None
+        self.editor_window: EditorWindow | None = None
         self.icon_path = _BASE_DIR / "converter.ico"
         self._closing = False
 
@@ -404,6 +406,9 @@ class ConverterApp:
             self._sync_layout()
 
     def _rebuild_ui(self):
+        if self.editor_window is not None:
+            self.editor_window.close()
+            self.editor_window = None
         self.rows.clear()
         try:
             self.main.destroy()
@@ -489,6 +494,42 @@ class ConverterApp:
         self.status_var.set("")
         self.status_lbl.configure(fg=self.c["muted"])
 
+    # ------------------------------------------------------------- редактор
+    def edit_job(self, job: Job):
+        if self.running:
+            return
+        if self.editor_window is not None:
+            current = self.editor_window
+            if current.job is job and current.win is not None:
+                current.focus()
+                return
+            current.close()
+            self.editor_window = None
+        self.editor_window = EditorWindow(self, job)
+        self.editor_window.open()
+
+    def apply_edit(self, job: Job, trim=None, crop=None):
+        if self.running:
+            return
+        job.trim = trim
+        job.crop = crop
+        if job.status != "queued":
+            job.status = "queued"
+            job.progress = 0.0
+            job.speed = ""
+            job.out_size = None
+            job.dst = None
+            job.message = ""
+        row = self.rows.get(job.id)
+        if row is not None:
+            row.refresh()
+        self.status_var.set("")
+        self.status_lbl.configure(fg=self.c["muted"])
+
+    def editor_closed(self, editor):
+        if self.editor_window is editor:
+            self.editor_window = None
+
     def choose_dir(self):
         if self.running:
             return
@@ -541,8 +582,14 @@ class ConverterApp:
             job.speed = ""
             job.out_size = None
             job.message = ""
+            suffix = ""
+            if job.trim:
+                suffix = t("file_suffix_trimmed")
+            elif job.crop:
+                suffix = t("file_suffix_cropped")
             job.dst = resolve_output(job.src, job.fmt, self.outdir,
-                                     overwrite=False, reserved=reserved)
+                                     overwrite=False, reserved=reserved,
+                                     suffix=suffix)
 
         self.running = True
         self.cancel_event.clear()
@@ -586,6 +633,8 @@ class ConverterApp:
                 cancel_event=self.cancel_event,
                 progress_cb=on_progress,
                 proc_cb=on_proc,
+                trim=job.trim,
+                crop=job.crop,
             )
             job.proc = None
             if status == "done":
@@ -754,6 +803,12 @@ class ConverterApp:
                     except Exception:
                         pass
         self._closing = True
+        if self.editor_window is not None:
+            try:
+                self.editor_window.close()
+            except Exception:
+                pass
+            self.editor_window = None
         try:
             self.root.destroy()
         except tk.TclError:

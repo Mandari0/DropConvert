@@ -53,6 +53,10 @@ STRINGS = {
         "row_converting_speed": "{pct}% · {speed}",
         "row_cancelled": "Отменено",
         "row_error": "Ошибка",
+        "row_trim": "{start}–{end}",
+        "row_crop": "{w}×{h}",
+        "file_suffix_trimmed": " (обрезано)",
+        "file_suffix_cropped": " (кадрировано)",
         "settings_title": "Настройки",
         "section_interface": "Интерфейс",
         "language": "Язык",
@@ -84,6 +88,33 @@ STRINGS = {
         "log_batch_start": "Начало: {count}",
         "log_batch_done": "Партия завершена: готово {done} · ошибок {errors} · "
                           "отменено {cancelled}",
+        "editor_trim_title": "Обрезка",
+        "editor_crop_title": "Кадрирование",
+        "editor_trim_subtitle": "{kind} · {duration}",
+        "editor_crop_subtitle": "{kind} · {w} × {h} px",
+        "editor_trim_hint": "Перетащите маркеры начала и конца — в результат "
+                            "попадёт только выбранный фрагмент.",
+        "editor_crop_hint": "Перетащите рамку или её края. При необходимости "
+                            "выберите пропорции.",
+        "editor_start": "Начало",
+        "editor_end": "Конец",
+        "editor_length": "Длительность",
+        "editor_preview": "Просмотр",
+        "editor_preparing": "Готовим…",
+        "editor_preview_hint": "Просмотр откроется в плеере по умолчанию",
+        "editor_aspect": "Пропорции",
+        "editor_size": "{w} × {h} px",
+        "aspect_free": "Свободно",
+        "aspect_original": "Как в оригинале",
+        "aspect_square": "1:1",
+        "aspect_4_3": "4:3",
+        "aspect_3_2": "3:2",
+        "aspect_16_9": "16:9",
+        "editor_error_title": "Не удалось открыть файл",
+        "editor_error_text": "Не удалось подготовить предпросмотр.\n\n{message}",
+        "editor_preview_error": "Не удалось создать предпросмотр.\n\n{message}",
+        "editor_no_duration": "Не удалось определить длительность файла.",
+        "editor_apply": "Применить",
     },
     "en": {
         "app_title": "DropConvert",
@@ -126,6 +157,10 @@ STRINGS = {
         "row_converting_speed": "{pct}% · {speed}",
         "row_cancelled": "Cancelled",
         "row_error": "Error",
+        "row_trim": "{start}–{end}",
+        "row_crop": "{w}×{h}",
+        "file_suffix_trimmed": " (trimmed)",
+        "file_suffix_cropped": " (cropped)",
         "settings_title": "Settings",
         "section_interface": "Interface",
         "language": "Language",
@@ -157,6 +192,33 @@ STRINGS = {
         "log_batch_start": "Started: {count}",
         "log_batch_done": "Batch finished: {done} done · {errors} failed · "
                           "{cancelled} cancelled",
+        "editor_trim_title": "Trim",
+        "editor_crop_title": "Crop",
+        "editor_trim_subtitle": "{kind} · {duration}",
+        "editor_crop_subtitle": "{kind} · {w} × {h} px",
+        "editor_trim_hint": "Drag the start and end handles — only the selected "
+                            "part will be converted.",
+        "editor_crop_hint": "Drag the frame or its edges. Pick an aspect ratio "
+                            "if you need one.",
+        "editor_start": "Start",
+        "editor_end": "End",
+        "editor_length": "Length",
+        "editor_preview": "Preview",
+        "editor_preparing": "Preparing…",
+        "editor_preview_hint": "Preview opens in your default player",
+        "editor_aspect": "Aspect ratio",
+        "editor_size": "{w} × {h} px",
+        "aspect_free": "Free",
+        "aspect_original": "Original",
+        "aspect_square": "1:1",
+        "aspect_4_3": "4:3",
+        "aspect_3_2": "3:2",
+        "aspect_16_9": "16:9",
+        "editor_error_title": "Could not open the file",
+        "editor_error_text": "Could not prepare the preview.\n\n{message}",
+        "editor_preview_error": "Could not build the preview.\n\n{message}",
+        "editor_no_duration": "Could not determine the file duration.",
+        "editor_apply": "Apply",
     },
 }
 
@@ -192,6 +254,21 @@ def human_size_l(num) -> str:
             text = text.replace(ru, en)
         text = text.replace(" Б", " B").replace(",", ".")
     return text
+
+
+def format_time(seconds, tenths: bool = False) -> str:
+    """mm:ss или mm:ss.d — компактная длительность для интерфейса."""
+    try:
+        value = max(0.0, float(seconds))
+    except (TypeError, ValueError):
+        value = 0.0
+    if tenths:
+        ticks = int(round(value * 10))
+        minutes, rest = divmod(ticks, 600)
+        secs, fraction = divmod(rest, 10)
+        return f"{minutes}:{secs:02d}.{fraction}"
+    minutes, secs = divmod(int(value), 60)
+    return f"{minutes}:{secs:02d}"
 
 
 def files_count(count: int) -> str:

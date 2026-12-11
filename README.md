@@ -10,6 +10,7 @@ Everything runs on your machine — nothing is uploaded anywhere.*
 
 - Fully local: ffmpeg runs on your computer, files never leave it.
 - Drag & drop, batch processing, a separate target format per file.
+- Built-in editor: trim video and audio, crop photos — no extra tools.
 - Light and dark themes, English and Russian UI, optional activity log.
 - Never overwrites: duplicate names get a `(1)` suffix.
 - Quality is always high — there is no quality switch to worry about.
@@ -19,9 +20,9 @@ Everything runs on your machine — nothing is uploaded anywhere.*
 Grab the latest installer from
 [**Releases**](https://github.com/Mandari0/DropConvert/releases/latest):
 
-- **`DropConvert-Setup-1.0.0.exe`** — per-user install, no admin rights and no
+- **`DropConvert-Setup-1.1.0.exe`** — per-user install, no admin rights and no
   Python required. Adds a Start Menu shortcut (desktop shortcut optional).
-- **`DropConvert-1.0.0-portable.zip`** — unpack anywhere and run
+- **`DropConvert-1.1.0-portable.zip`** — unpack anywhere and run
   `DropConvert.exe`.
 
 Both builds bundle ffmpeg, so they work offline.
@@ -38,10 +39,32 @@ Finished files appear next to the originals (or in the chosen folder).
 Double-click a finished row to reveal the file in Explorer; double-click a
 failed row to see the details.
 
+## Built-in editor
+
+The pencil button on any file row opens a small editor, one window at a time.
+
+![Trim a video](docs/dropconvert-editor.png)
+
+- **Video and audio** — drag the start and end handles over the filmstrip or
+  waveform. Start, length and end times update live; **Preview** renders the
+  selected fragment and opens it in your default player.
+- **Photos** — drag the crop frame or its edges, or pick a ready aspect ratio
+  (Original, 1:1, 4:3, 3:2, 16:9). The size of the result updates while you
+  drag.
+
+![Crop a photo](docs/dropconvert-crop.png)
+
+**Apply** attaches the edit to the file and queues it for conversion. Edited
+files are named with a suffix, for example `clip (trimmed).mp4` or
+`photo (cropped).jpg`, so the source file is never changed. **Reset** returns
+to the whole file or the full frame. Closing the editor without applying keeps
+the previous state.
+
 ## Features
 
 - Batch processing: add many files or a whole folder at once.
 - A separate target format per file; one destination folder per batch.
+- Trim video and audio or crop photos in the built-in editor.
 - Two files convert in parallel.
 - Per-file progress and speed, an overall counter, and cancel.
 - Safe names: the source is never overwritten; a name clash produces
@@ -107,12 +130,13 @@ build.bat
 
 `build.bat` produces a windowed `dist\DropConvert\DropConvert.exe` and, when
 [Inno Setup 6](https://jrsoftware.org/isinfo.php) is available, the installer
-`release\DropConvert-Setup-1.0.0.exe`.
+`release\DropConvert-Setup-1.1.0.exe`.
 
 ## Project layout
 
 ```
 converter.py        — application window and CLI
+editor_window.py    — trim and crop editor
 settings_window.py  — settings dialog
 app_settings.py     — settings.json reading and writing
 i18n.py             — UI strings (English / Russian)

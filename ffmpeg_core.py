@@ -223,22 +223,38 @@ def probe_media(path: Path) -> tuple[float | None, bool, bool]:
 # ---------------------------------------------------------------------------
 
 def build_command(src: Path, dst: Path, fmt: str, quality: str,
-                  has_video: bool, has_audio: bool) -> list[str]:
+                  has_video: bool, has_audio: bool,
+                  trim: tuple[float, float] | None = None,
+                  crop: tuple[int, int, int, int] | None = None) -> list[str]:
     """Собирает аргументы ffmpeg под выбранный формат и качество."""
     src, dst = Path(src), Path(dst)
     kind = KIND[fmt]
     q = QUALITY_KEYS.index(quality) if quality in QUALITY_KEYS else 1
+    source_is_image = src.suffix.lower().lstrip(".") in IMAGE_EXTS
 
     # Картинку в видео превращаем в 10-секундный ролик.
     input_opts: list[str] = []
-    if kind == "video" and src.suffix.lower().lstrip(".") in IMAGE_EXTS:
+    limit_opts: list[str] = []
+    if kind == "video" and source_is_image:
         input_opts = ["-loop", "1", "-t", "10"]
+    elif trim and not source_is_image:
+        start, end = trim
+        start = max(0.0, float(start))
+        end = max(start + 0.05, float(end))
+        input_opts = ["-ss", f"{start:.3f}"]
+        limit_opts = ["-t", f"{end - start:.3f}"]
 
     cmd = [
         FFMPEG, "-hide_banner", "-nostdin", "-y",
         "-progress", "pipe:1", "-nostats",
-        *input_opts, "-i", str(src),
+        *input_opts, "-i", str(src), *limit_opts,
     ]
+
+    crop_filter = ""
+    if crop:
+        x, y, w, h = (max(0, int(v)) for v in crop)
+        if w > 1 and h > 1:
+            crop_filter = f"crop={w}:{h}:{x}:{y}"
 
     crf = ("18", "23", "28")[q]
     preset = ("slow", "medium", "veryfast")[q]
@@ -248,8 +264,9 @@ def build_command(src: Path, dst: Path, fmt: str, quality: str,
         if fmt == "gif":
             widths = ("720", "480", "320")
             fps = ("15", "12", "10")
+            pre = f"{crop_filter}," if crop_filter else ""
             filt = (
-                f"[0:v] fps={fps[q]},scale={widths[q]}:-2:flags=lanczos,"
+                f"[0:v] {pre}fps={fps[q]},scale={widths[q]}:-2:flags=lanczos,"
                 "split [a][b];[a] palettegen [p];[b][p] paletteuse"
             )
             return cmd + ["-filter_complex", filt, "-an", str(dst)]
@@ -257,9 +274,14 @@ def build_command(src: Path, dst: Path, fmt: str, quality: str,
         extra = ["-map", "0:v:0"]
         extra += ["-map", "0:a:0?"] if has_audio else ["-an"]
 
+        video_filters = []
+        if crop_filter:
+            video_filters.append(crop_filter)
         # Некоторые кодеки требуют чётных размеров кадра.
         if fmt in ("mp4", "mkv", "mov", "avi"):
-            extra += ["-vf", "scale=trunc(iw/2)*2:trunc(ih/2)*2"]
+            video_filters.append("scale=trunc(iw/2)*2:trunc(ih/2)*2")
+        if video_filters:
+            extra += ["-vf", ",".join(video_filters)]
 
         if fmt in ("mp4", "mov"):
             extra += [
@@ -305,6 +327,9 @@ def build_command(src: Path, dst: Path, fmt: str, quality: str,
 
     # Изображения
     extra = ["-map", "0:v:0", "-frames:v", "1", "-update", "1", "-an"]
+    image_filters = []
+    if crop_filter:
+        image_filters.append(crop_filter)
     if fmt == "jpg":
         extra += ["-q:v", ("2", "4", "7")[q]]
     elif fmt == "webp":
@@ -316,12 +341,13 @@ def build_command(src: Path, dst: Path, fmt: str, quality: str,
     elif fmt == "tiff":
         extra += ["-c:v", "tiff"]
     elif fmt == "ico":
-        extra += [
-            "-vf",
-            "scale=256:256:force_original_aspect_ratio=decrease,"
+        image_filters += [
+            "scale=256:256:force_original_aspect_ratio=decrease",
             "pad=256:256:(ow-iw)/2:(oh-ih)/2:color=white@0,format=rgba",
-            "-c:v", "png",
         ]
+        extra += ["-c:v", "png"]
+    if image_filters:
+        extra += ["-vf", ",".join(image_filters)]
     return cmd + extra + [str(dst)]
 
 
@@ -342,7 +368,10 @@ def _extract_error(tail: deque) -> str:
 
 def convert_file(src: Path, dst: Path, fmt: str, quality: str,
                  cancel_event: threading.Event | None = None,
-                 progress_cb=None, proc_cb=None) -> tuple[str, Path | None, str]:
+                 progress_cb=None, proc_cb=None,
+                 trim: tuple[float, float] | None = None,
+                 crop: tuple[int, int, int, int] | None = None,
+                 ) -> tuple[str, Path | None, str]:
     """Конвертирует один файл.
 
     Возвращает (статус, путь результата, сообщение), где статус —
@@ -364,8 +393,11 @@ def convert_file(src: Path, dst: Path, fmt: str, quality: str,
         return "error", None, "в файле нет аудиодорожки"
     if kind == "video" and src.suffix.lower().lstrip(".") in IMAGE_EXTS:
         duration = 10.0
+    if trim and kind in ("video", "audio"):
+        duration = max(0.05, float(trim[1]) - float(trim[0]))
 
-    cmd = build_command(src, dst, fmt, quality, has_video, has_audio)
+    cmd = build_command(src, dst, fmt, quality, has_video, has_audio,
+                        trim=trim, crop=crop)
     try:
         dst.parent.mkdir(parents=True, exist_ok=True)
     except OSError as exc:
@@ -444,13 +476,14 @@ def convert_file(src: Path, dst: Path, fmt: str, quality: str,
 # ---------------------------------------------------------------------------
 
 def resolve_output(src: Path, fmt: str, outdir: Path | None,
-                   overwrite: bool, reserved: set[str] | None = None) -> Path:
+                   overwrite: bool, reserved: set[str] | None = None,
+                   suffix: str = "") -> Path:
     """Подбирает свободное имя, не затирая исходник и чужие файлы."""
     src = Path(src)
     folder = Path(outdir) if outdir else src.parent
     reserved = reserved if reserved is not None else set()
 
-    stem = src.stem
+    stem = f"{src.stem}{suffix}"
     candidate = folder / f"{stem}.{fmt}"
     try:
         same_as_source = candidate.resolve() == src.resolve()

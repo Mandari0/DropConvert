@@ -1,5 +1,5 @@
 #define MyAppName "DropConvert"
-#define MyAppVersion "1.0.0"
+#define MyAppVersion "1.1.0"
 #define MyAppPublisher "Mandari0"
 #define MyAppURL "https://github.com/Mandari0/DropConvert"
 #define MyAppExeName "DropConvert.exe"

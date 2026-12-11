@@ -309,10 +309,12 @@ class RoundButton(tk.Canvas):
     """Скруглённая кнопка: primary (акцент) или ghost (контур)."""
 
     def __init__(self, parent, text, command, colors, kind="primary",
-                 width=None, height=34, font=None, radius=10, bg=None):
+                 width=None, height=34, font=None, radius=10, bg=None,
+                 icon=None):
         self.c = colors
         self.kind = kind
         self.text = text
+        self.icon = icon
         self.command = command
         self.font = font or ui_font(10, True)
         self.radius = radius
@@ -360,8 +362,22 @@ class RoundButton(tk.Canvas):
         else:
             self.configure(bg=fill)
         dy = 1 if (self.pressed and self.enabled) else 0
-        self.create_text(self.w / 2, self.h / 2 + dy, text=self.text,
-                         fill=fg, font=self.font)
+        if self.icon == "pencil":
+            self._draw_pencil(self.w / 2, self.h / 2 + dy, fg, fill)
+        else:
+            self.create_text(self.w / 2, self.h / 2 + dy, text=self.text,
+                             fill=fg, font=self.font)
+
+    def _draw_pencil(self, cx, cy, fg, fill):
+        h = min(self.w, self.h) * 0.26
+        tip = (cx - h * 1.1, cy + h * 1.1)
+        nb1 = (cx + h * 0.03, cy + h * 0.78)
+        nb2 = (cx - h * 0.78, cy + h * 0.03)
+        b1 = (cx + h * 0.74, cy - h * 0.16)
+        b2 = (cx + h * 0.16, cy - h * 0.74)
+        self.create_polygon(*tip, *nb1, *nb2, fill=fg, outline="")
+        self.create_polygon(*nb1, *b1, *b2, *nb2, fill=fg, outline="")
+        self.create_line(*nb1, *nb2, fill=fill, width=1)
 
     def set_text(self, text, kind=None):
         self.text = text

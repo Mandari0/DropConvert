@@ -9,9 +9,9 @@ import tkinter as tk
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from i18n import human_size_l, t
+from i18n import format_time, human_size_l, t
 from ui_kit import (
-    Animator, RoundSelect, blend, ellipsize, ellipsize_path,
+    Animator, RoundButton, RoundSelect, blend, ellipsize, ellipsize_path,
     rounded_photo, ui_font,
 )
 
@@ -30,6 +30,8 @@ class Job:
     speed: str = ""
     message: str = ""
     out_size: int | None = None
+    trim: tuple[float, float] | None = None
+    crop: tuple[int, int, int, int] | None = None
     proc: subprocess.Popen | None = field(default=None, repr=False)
 
 
@@ -217,6 +219,7 @@ class FolderButton(tk.Canvas):
 class FileRow(tk.Canvas):
     HEIGHT = 76
     SELECT_W = 112
+    EDIT_W = 30
     PAD = 14
 
     def __init__(self, parent, app, job: Job, colors):
@@ -235,6 +238,11 @@ class FileRow(tk.Canvas):
             self, [t.upper() for t in job.targets], self._target_var, colors,
             width=self.SELECT_W, height=32, bg=colors["card"],
             command=self._target_changed,
+        )
+        self.edit_btn = RoundButton(
+            self, "", self._edit_clicked, colors, kind="ghost",
+            width=self.EDIT_W, height=28, radius=9,
+            bg=colors["card"], icon="pencil",
         )
 
         self._bg = self.create_image(0, 0, anchor="nw")
@@ -255,6 +263,8 @@ class FileRow(tk.Canvas):
                                         font=ui_font(14))
         self._select_win = self.create_window(0, 22, anchor="nw",
                                               window=self.select)
+        self._edit_win = self.create_window(0, 24, anchor="nw",
+                                            window=self.edit_btn)
 
         self.tag_bind("remove", "<Button-1>", self._remove_clicked)
         self.tag_bind("remove", "<Enter>", self._remove_hover_on)
@@ -290,21 +300,26 @@ class FileRow(tk.Canvas):
         self.coords(self._badge_text, self.PAD + 21, 38)
 
         x_select = w - self.PAD - 26 - 8 - self.SELECT_W
+        x_edit = x_select - 8 - self.EDIT_W
         x_remove = w - self.PAD - 13
         self.coords(self._select_win, x_select, 22)
+        self.coords(self._edit_win, x_edit, 24)
         self.coords(self._remove, x_remove, 38)
         self.itemconfigure(self._remove, tags=("remove",))
 
-        max_name = x_select - 70 - 12
+        max_name = x_edit - 70 - 12
         self.itemconfigure(self._name, text=ellipsize(self.job.src.name,
                                                       ui_font(10, True), max_name))
-        self.coords(self._progress, 70, 62, max(71, x_select - 12), 62)
-        self._progress_x1 = max(71, x_select - 12)
+        self.coords(self._progress, 70, 62, max(71, x_edit - 12), 62)
+        self._progress_x1 = max(71, x_edit - 12)
         self.tag_raise("remove")
 
     # -- данные ------------------------------------------------------------
     def _target_changed(self, label: str):
         self.app.change_target(self.job, label.lower())
+
+    def _edit_clicked(self):
+        self.app.edit_job(self.job)
 
     def _remove_clicked(self, _event=None):
         self.app.remove_job(self.job)
@@ -373,6 +388,12 @@ class FileRow(tk.Canvas):
         else:
             meta = t("row_error")
             color = c["danger"]
+        if job.trim:
+            span = t("row_trim", start=format_time(job.trim[0]),
+                     end=format_time(job.trim[1]))
+            meta = f"{meta} · {span}"
+        elif job.crop:
+            meta = f"{meta} · {t('row_crop', w=job.crop[2], h=job.crop[3])}"
         max_meta = (self._progress_x1 if hasattr(self, "_progress_x1") else 400) - 70
         self.itemconfigure(self._meta, text=ellipsize(meta, ui_font(8), max_meta),
                            fill=color)
@@ -392,6 +413,7 @@ class FileRow(tk.Canvas):
         if self._target_var.get() != label:
             self._target_var.set(label)
         self.select.set_enabled(not running)
+        self.edit_btn.set_enabled(not running)
         self._remove_style()
         self.itemconfigure(self._name, fill=c["fg"])
 
