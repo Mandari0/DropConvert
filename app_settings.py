@@ -16,6 +16,10 @@ DEFAULTS = {
     "theme": "system",      # system | light | dark
     "show_log": False,
     "open_folder": False,
+    "sound_done": False,
+    "quit_when_done": False,
+    "recycle_source": False,
+    "confirm_close": True,
 }
 
 _ALLOWED = {
@@ -23,6 +27,10 @@ _ALLOWED = {
     "theme": {"system", "light", "dark"},
     "show_log": {True, False},
     "open_folder": {True, False},
+    "sound_done": {True, False},
+    "quit_when_done": {True, False},
+    "recycle_source": {True, False},
+    "confirm_close": {True, False},
 }
 
 
@@ -69,7 +77,7 @@ def load_settings() -> dict:
     result = dict(DEFAULTS)
     for key, allowed in _ALLOWED.items():
         value = raw.get(key, result[key])
-        if key in ("show_log", "open_folder"):
+        if isinstance(DEFAULTS[key], bool):
             value = bool(value)
         if value in allowed:
             result[key] = value

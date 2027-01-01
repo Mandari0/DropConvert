@@ -10,7 +10,8 @@ Everything runs on your machine — nothing is uploaded anywhere.*
 
 - Fully local: ffmpeg runs on your computer, files never leave it.
 - Drag & drop, batch processing, a separate target format per file.
-- Built-in editor: trim video and audio, crop photos — no extra tools.
+- Built-in editor: trim and crop video, trim audio, crop photos — with
+  instant preview right in the window.
 - Light and dark themes, English and Russian UI, optional activity log.
 - Never overwrites: duplicate names get a `(1)` suffix.
 - Quality is always high — there is no quality switch to worry about.
@@ -20,9 +21,9 @@ Everything runs on your machine — nothing is uploaded anywhere.*
 Grab the latest installer from
 [**Releases**](https://github.com/Mandari0/DropConvert/releases/latest):
 
-- **`DropConvert-Setup-1.1.0.exe`** — per-user install, no admin rights and no
+- **`DropConvert-Setup-2.0.0.exe`** — per-user install, no admin rights and no
   Python required. Adds a Start Menu shortcut (desktop shortcut optional).
-- **`DropConvert-1.1.0-portable.zip`** — unpack anywhere and run
+- **`DropConvert-2.0.0-portable.zip`** — unpack anywhere and run
   `DropConvert.exe`.
 
 Both builds bundle ffmpeg, so they work offline.
@@ -39,15 +40,28 @@ Finished files appear next to the originals (or in the chosen folder).
 Double-click a finished row to reveal the file in Explorer; double-click a
 failed row to see the details.
 
+The window opens in its most compact size and can be stretched to whatever
+fits your screen. Shortcuts: **Ctrl+O** adds files, **Ctrl+Enter** starts or
+cancels conversion, **Ctrl+,** opens Settings.
+
 ## Built-in editor
 
-The pencil button on any file row opens a small editor, one window at a time.
+The pencil button on any file row opens the editor — one window at a time,
+with every edit previewed right inside it.
 
-![Trim a video](docs/dropconvert-editor.png)
+![Trim and crop a video](docs/dropconvert-editor.png)
 
-- **Video and audio** — drag the start and end handles over the filmstrip or
-  waveform. Start, length and end times update live; **Preview** renders the
-  selected fragment and opens it in your default player.
+- **Video** — the monitor always shows the frame under the playhead. Click or
+  drag along the filmstrip to scrub through the clip, drag the start and end
+  handles to pick the fragment, and drag the frame on the monitor (its edges,
+  corners or the whole box) to crop the picture itself. Aspect ratios: Free,
+  Original, 1:1, 4:3, 3:2, 16:9. The cropped size updates while you drag.
+  **Play** (or Space) previews the selected fragment at once — frames are
+  decoded straight into the monitor, nothing is rendered to disk, and the
+  sound of the fragment plays alongside. Arrow keys step one frame back and
+  forward, **Reset** returns to the whole clip and the full frame.
+- **Audio** — drag the start and end handles over the waveform. Start, length
+  and end times update live; **Play** (or Space) plays the selected fragment.
 - **Photos** — drag the crop frame or its edges, or pick a ready aspect ratio
   (Original, 1:1, 4:3, 3:2, 16:9). The size of the result updates while you
   drag.
@@ -55,35 +69,52 @@ The pencil button on any file row opens a small editor, one window at a time.
 ![Crop a photo](docs/dropconvert-crop.png)
 
 **Apply** attaches the edit to the file and queues it for conversion. Edited
-files are named with a suffix, for example `clip (trimmed).mp4` or
-`photo (cropped).jpg`, so the source file is never changed. **Reset** returns
-to the whole file or the full frame. Closing the editor without applying keeps
-the previous state.
+files are named with a suffix, for example `clip (trimmed).mp4`,
+`clip (cropped).mp4` or `clip (trimmed & cropped).mp4`, so the source file is
+never changed. **Reset** returns to the whole file or the full frame. Closing
+the editor without applying keeps the previous state.
 
 ## Features
 
 - Batch processing: add many files or a whole folder at once.
 - A separate target format per file; one destination folder per batch.
-- Trim video and audio or crop photos in the built-in editor.
+- Trim and crop video, trim audio or crop photos in the built-in editor,
+  with an instant in-window preview.
 - Two files convert in parallel.
 - Per-file progress and speed, an overall counter, and cancel.
 - Safe names: the source is never overwritten; a name clash produces
   `name (1).mp4`.
-- Drag & drop, rounded cards, smooth hover animations.
+- Drag & drop, rounded cards, smooth hover animations and crisp vector
+  icons on every button.
+- Opens in its most compact size and stretches to any size you like.
 - Light or dark theme — follow Windows automatically or pick one.
 - English and Russian interface.
-- Optional activity log, enabled in Settings.
+- Optional activity log, a chime when the batch is done, auto-close and
+  sending sources to the Recycle Bin — all in Settings.
 
 ## Settings
 
-The **Settings** button in the top-right corner:
+The **Settings** button in the top-right corner (or Ctrl+,):
 
 ![Settings window](docs/dropconvert-settings.png)
 
-- **Language** — System, English or Russian. Applied immediately.
+**Appearance**
+
 - **Theme** — System, Light or Dark.
+- **Language** — System, English or Russian. Applied when you press **Save**.
+
+**Workflow**
+
 - **Show log** — history of added and converted files below the file list.
-- **Open folder after conversion** — open Explorer with the batch results.
+- **Open folder when finished** — open Explorer with the batch results.
+- **Play a sound when finished** — a short chime once the whole batch is
+  done, or a warning tone if something failed.
+- **Close the window when finished** — quit the app when the batch finishes
+  without errors.
+- **Move sources to the Recycle Bin** — after a successful conversion the
+  source file goes to the Recycle Bin, so nothing is lost for good.
+- **Confirm before closing** — ask before quitting while a conversion is
+  running.
 
 Settings are stored in `%APPDATA%\DropConvert\settings.json` and restored on
 the next launch. **Reset** restores the defaults.
@@ -130,7 +161,7 @@ build.bat
 
 `build.bat` produces a windowed `dist\DropConvert\DropConvert.exe` and, when
 [Inno Setup 6](https://jrsoftware.org/isinfo.php) is available, the installer
-`release\DropConvert-Setup-1.1.0.exe`.
+`release\DropConvert-Setup-2.0.0.exe`.
 
 ## Project layout
 
@@ -141,6 +172,7 @@ settings_window.py  — settings dialog
 app_settings.py     — settings.json reading and writing
 i18n.py             — UI strings (English / Russian)
 ui_kit.py           — theme and AirMirror-style widgets
+icons.py            — vector icons for buttons
 widgets.py          — drop zone, file card, log, folder picker
 ffmpeg_core.py      — ffmpeg discovery, probing, command building, conversion
 converter.ico       — application icon

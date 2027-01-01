@@ -23,6 +23,11 @@ from pathlib import Path
 import tkinter as tk
 from tkinter import filedialog, messagebox
 
+try:
+    import winsound
+except Exception:  # pragma: no cover - не Windows
+    winsound = None
+
 # Локальные зависимости (Pillow, ffmpeg, drag & drop) — до их импорта.
 if getattr(sys, "frozen", False):
     _BASE_DIR = Path(getattr(sys, "_MEIPASS", Path(sys.executable).parent))
@@ -60,6 +65,9 @@ except Exception:
 
 
 class ConverterApp:
+    MIN_WIDTH = 780
+    MIN_HEIGHT = 560
+
     def __init__(self, root: tk.Tk):
         self.root = root
         self.settings = load_settings()
@@ -93,20 +101,27 @@ class ConverterApp:
         self._fade_in()
 
         self.root.protocol("WM_DELETE_WINDOW", self.on_close)
-        self.root.after(100, self._poll)
+        self.poll_job = self.root.after(100, self._poll)
 
     # ------------------------------------------------------------------ окно
     def _setup_window(self):
         c = self.c
         self.root.title(t("app_title"))
         self.root.configure(bg=c["bg"])
-        width, height = 900, 640
+        # Окно всегда открывается в самом компактном размере: дальше его
+        # можно растянуть под себя обычными средствами Windows.
+        width, height = self.MIN_WIDTH, self.MIN_HEIGHT
         screen_w = self.root.winfo_screenwidth()
         screen_h = self.root.winfo_screenheight()
         x = max(0, (screen_w - width) // 2)
         y = max(0, (screen_h - height) // 2 - 24)
         self.root.geometry(f"{width}x{height}+{x}+{y}")
-        self.root.minsize(780, 560)
+        self.root.minsize(self.MIN_WIDTH, self.MIN_HEIGHT)
+        for seq in ("<Control-o>", "<Control-Cyrillic_o>"):
+            self.root.bind(seq, lambda _e: self.add_files())
+        self.root.bind("<Control-Return>", lambda _e: self.toggle_conversion())
+        for seq in ("<Control-comma>", "<Control-Cyrillic_be>"):
+            self.root.bind(seq, lambda _e: self.open_settings())
 
     def _build_ui(self):
         c = self.c
@@ -115,30 +130,37 @@ class ConverterApp:
         outer.grid_columnconfigure(0, weight=1)
         outer.grid_rowconfigure(1, weight=1)
 
-        # -- шапка ---------------------------------------------------------
+        # -- шапка: заголовок как в AirMirror и кнопки справа --------------
         header = tk.Frame(outer, bg=c["bg"])
-        header.grid(row=0, column=0, sticky="ew", pady=(0, 14))
-        header.grid_columnconfigure(1, weight=1)
+        header.grid(row=0, column=0, sticky="ew", pady=(0, 16))
+        header.grid_columnconfigure(0, weight=1)
 
-        self.count_var = tk.StringVar(value="")
-        tk.Label(header, textvariable=self.count_var, bg=c["bg"],
-                 fg=c["muted"], font=ui_font(9)).grid(
-            row=0, column=0, sticky="w")
+        titles = tk.Frame(header, bg=c["bg"])
+        titles.grid(row=0, column=0, sticky="w")
+        tk.Label(titles, text=t("app_title"), bg=c["bg"], fg=c["fg"],
+                 font=ui_font(14, True), anchor="w").pack(anchor="w")
+        self.subtitle_var = tk.StringVar(value=t("app_subtitle"))
+        tk.Label(titles, textvariable=self.subtitle_var, bg=c["bg"],
+                 fg=c["muted"], font=ui_font(9), anchor="w").pack(
+            anchor="w", pady=(2, 0))
 
         self.settings_btn = RoundButton(
             header, t("settings"), self.open_settings, c, kind="ghost",
-            width=110, height=30, font=ui_font(9))
-        self.settings_btn.grid(row=0, column=2, sticky="e")
+            height=32, font=ui_font(9), bg=c["bg"], icon="gear",
+            icon_size=15)
+        self.settings_btn.grid(row=0, column=2, sticky="e", pady=(6, 0))
 
         self.actions = tk.Frame(header, bg=c["bg"])
-        self.actions.grid(row=0, column=3, sticky="e", padx=(8, 0))
+        self.actions.grid(row=0, column=3, sticky="e", padx=(8, 0), pady=(6, 0))
         self.add_btn = RoundButton(self.actions, t("add"), self.add_files, c,
-                                   kind="ghost", width=104, height=30,
-                                   font=ui_font(9))
+                                   kind="primary", height=32,
+                                   font=ui_font(9, True), icon="plus",
+                                   icon_size=15)
         self.add_btn.pack(side="right")
         self.clear_btn = RoundButton(self.actions, t("clear"), self.clear_all, c,
-                                     kind="ghost", width=100, height=30,
-                                     font=ui_font(9))
+                                     kind="ghost", height=32,
+                                     font=ui_font(9), bg=c["bg"],
+                                     icon="trash", icon_size=15)
         self.clear_btn.pack(side="right", padx=(0, 8))
         self.actions.grid_remove()
 
@@ -177,7 +199,8 @@ class ConverterApp:
 
         self.convert_btn = RoundButton(
             self.bottom, t("convert"), self.toggle_conversion, c,
-            kind="primary", width=190, height=40, font=ui_font(10, True))
+            kind="primary", width=190, height=40, font=ui_font(10, True),
+            icon="bolt", icon_size=18)
         self.convert_btn.grid(row=0, column=2, sticky="e")
 
         self.bottom.grid_remove()
@@ -356,7 +379,7 @@ class ConverterApp:
             self.bottom.grid()
             self.actions.grid()
             total = sum(job.size for job in self.jobs)
-            self.count_var.set(
+            self.subtitle_var.set(
                 f"{files_count(len(self.jobs))} · {human_size_l(total)}")
             if self.settings.get("show_log"):
                 self.log_panel.grid()
@@ -369,7 +392,7 @@ class ConverterApp:
             self.bottom.grid_remove()
             self.actions.grid_remove()
             self.log_panel.grid_remove()
-            self.count_var.set("")
+            self.subtitle_var.set(t("app_subtitle"))
 
     # --------------------------------------------------- настройки и журнал
     def open_settings(self):
@@ -583,7 +606,9 @@ class ConverterApp:
             job.out_size = None
             job.message = ""
             suffix = ""
-            if job.trim:
+            if job.trim and job.crop:
+                suffix = t("file_suffix_trimmed_cropped")
+            elif job.trim:
                 suffix = t("file_suffix_trimmed")
             elif job.crop:
                 suffix = t("file_suffix_cropped")
@@ -600,7 +625,7 @@ class ConverterApp:
                               total=self.batch_total))
         self.status_lbl.configure(fg=self.c["muted"])
         self._set_controls(False)
-        self.convert_btn.set_text(t("cancel"), "ghost")
+        self.convert_btn.set_text(t("cancel"), "ghost", icon="stop")
         self._log("log_batch_start", count=len(pending))
         for job in pending:
             row = self.rows.get(job.id)
@@ -653,7 +678,7 @@ class ConverterApp:
         if not self.running:
             return
         self.cancel_event.set()
-        self.convert_btn.set_text(t("cancel_ellipsis"), "ghost")
+        self.convert_btn.set_text(t("cancel_ellipsis"), "ghost", icon="stop")
         for job in self.jobs:
             proc = job.proc
             if proc is not None:
@@ -690,9 +715,9 @@ class ConverterApp:
                                   total=self.batch_total))
 
         try:
-            self.root.after(100, self._poll)
+            self.poll_job = self.root.after(100, self._poll)
         except tk.TclError:
-            pass
+            self.poll_job = None
 
     def _handle(self, event, job_id, payload):
         job = next((j for j in self.jobs if j.id == job_id), None)
@@ -719,6 +744,9 @@ class ConverterApp:
                       size=job.out_size or 0)
             if row:
                 row.refresh()
+            if (self.settings.get("recycle_source") and job.out_size
+                    and self._recycle_source(job)):
+                self._log("log_recycled", name=job.src.name)
         elif event == "error" and job:
             job.status = "error"
             job.message = payload or t("unknown_error")
@@ -734,10 +762,57 @@ class ConverterApp:
         elif event == "all_done":
             self._finish()
 
+    @staticmethod
+    def _recycle_source(job: Job) -> bool:
+        """Отправляет исходник в корзину Windows (только после успеха)."""
+        if os.name != "nt":
+            return False
+        try:
+            src = Path(job.src)
+            dst = Path(job.dst) if job.dst else None
+            if dst is None or not dst.exists() or not src.exists():
+                return False
+            if src.resolve() == dst.resolve():
+                return False
+        except OSError:
+            return False
+
+        class _ShFileOp(ctypes.Structure):
+            _fields_ = [
+                ("hwnd", ctypes.c_void_p),
+                ("wFunc", ctypes.c_uint),
+                ("pFrom", ctypes.c_wchar_p),
+                ("pTo", ctypes.c_wchar_p),
+                ("fFlags", ctypes.c_ushort),
+                ("fAnyOperationsAborted", ctypes.c_int),
+                ("hNameMappings", ctypes.c_void_p),
+                ("lpszProgressTitle", ctypes.c_wchar_p),
+            ]
+
+        try:
+            op = _ShFileOp()
+            op.wFunc = 3                      # FO_DELETE
+            op.pFrom = ctypes.c_wchar_p(str(src) + "\0")
+            # FOF_ALLOWUNDO | FOF_NOCONFIRMATION | FOF_SILENT | FOF_NOERRORUI
+            op.fFlags = 0x0040 | 0x0010 | 0x0004 | 0x0400
+            code = ctypes.windll.shell32.SHFileOperationW(ctypes.byref(op))
+        except Exception:
+            return False
+        return code == 0 and not op.fAnyOperationsAborted
+
+    def _play_done_sound(self, ok: bool = True):
+        if winsound is None:
+            return
+        try:
+            winsound.MessageBeep(winsound.MB_ICONASTERISK if ok
+                                 else winsound.MB_ICONHAND)
+        except Exception:
+            pass
+
     def _finish(self):
         self.running = False
         self._set_controls(True)
-        self.convert_btn.set_text(t("convert"), "primary")
+        self.convert_btn.set_text(t("convert"), "primary", icon="bolt")
 
         done = sum(1 for job in self.jobs
                    if job.id in self.batch_ids and job.status == "done")
@@ -767,8 +842,18 @@ class ConverterApp:
                 t("errors_title"),
                 t("errors_text", n=errors))
 
+        if (done or errors) and self.settings.get("sound_done"):
+            self._play_done_sound(not errors)
+
         if done and self.settings.get("open_folder"):
             self._open_results_folder()
+
+        if (done and not errors and not cancelled
+                and self.settings.get("quit_when_done")):
+            try:
+                self.root.after(900, self.on_close)
+            except Exception:
+                pass
 
     # ---------------------------------------------------------------- прочее
     @staticmethod
@@ -790,11 +875,12 @@ class ConverterApp:
     def on_close(self):
         if self._closing:
             return
-        if self.running:
+        if self.running and self.settings.get("confirm_close", True):
             if not messagebox.askyesno(
                     t("close_running_title"),
                     t("close_running_text")):
                 return
+        if self.running:
             self.cancel_event.set()
             for job in self.jobs:
                 if job.proc is not None:
@@ -803,6 +889,12 @@ class ConverterApp:
                     except Exception:
                         pass
         self._closing = True
+        if self.poll_job is not None:
+            try:
+                self.root.after_cancel(self.poll_job)
+            except Exception:
+                pass
+            self.poll_job = None
         if self.editor_window is not None:
             try:
                 self.editor_window.close()
